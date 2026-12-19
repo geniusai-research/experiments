@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Realtime LLM Vector Steering</title>
+<style>
+  :root {
+    --bg: #050505;
+    --fg: #d6d6d6;
+    --dim: #6b6b6b;
+    --faint: #2a2a2a;
+    --hot: #ff5a3c;
+    --hot-soft: rgba(255, 90, 60, 0.18);
+    --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    --text-w: min(64ch, calc(100vw - 170px));
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.75 var(--mono); }
+  body { overflow-x: hidden; -webkit-user-select: none; user-select: none; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--faint); padding: 2px 10px; cursor: pointer; border-radius: 3px; }
+  button:hover { border-color: var(--dim); }
+
+  #top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; gap: 8px; align-items: center;
+         padding: 8px 14px; background: linear-gradient(var(--bg) 70%, transparent); font-size: 11px; color: var(--dim); }
+  #top .title { color: var(--fg); letter-spacing: .08em; margin-right: auto; }
+  #top .mode { color: var(--hot); }
+
+  #stage { position: relative; width: calc(150px + var(--text-w) + 260px); max-width: 100vw; margin: 0 auto; padding: 64px 0 75vh; }
+  #text { margin-left: 150px; width: var(--text-w); white-space: pre-wrap; word-break: break-word; position: relative; z-index: 2; min-height: 2em; }
+  #text .w { cursor: text; border-radius: 2px; transition: opacity .15s; }
+  #text .w:hover { background: rgba(255,255,255,.06); }
+  #text .w.in { animation: fadein .45s ease-out; }
+  @keyframes fadein { from { opacity: 0; filter: blur(2px); } to { opacity: 1; filter: none; } }
+  #text .w.ghost { opacity: .18; }
+  #text .w.pin { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #9a9a9a; }
+  #text .w.bx { background: rgba(255,255,255,.10); color: #fff; cursor: grab; }
+  #text .w.bx-a::before { content: "["; color: var(--hot); }
+  #text .w.bx-b::after { content: "]"; color: var(--hot); }
+  #text .w.sel { background: var(--hot-soft); }
+  #text .w.real { background: rgba(255, 90, 60, .07); }
+  #text .w.real.hl { background: rgba(255, 90, 60, .25); }
+
+  #rail, #lnum, #ticks { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1; }
+  .ln { position: absolute; left: 6px; width: 24px; text-align: right; color: #3d3d3d; font-size: 9px; }
+  .rl { position: absolute; left: 44px; display: flex; gap: 1px; align-items: center; }
+  .rl i { display: block; width: 6px; height: 9px; background: #1c1c1c; }
+  .rl i.on { background: #bdbdbd; }
+  .rl i.box { background: var(--hot); }
+  .rl .pm { width: 8px; height: 1px; background: #8a8a8a; margin-left: 6px; }
+  .tk { position: absolute; left: 140px; width: 4px; border-left: 1px solid #8a8a8a; }
+
+  #ov { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 3; overflow: visible; }
+  #ov text { font: 10.5px var(--mono); fill: #8d8d8d; }
+  #ov text.hot { fill: #111; }
+  #ov text.big { font-size: 11.5px; fill: #9a9a9a; }
+
+  #knob { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; z-index: 5;
+          cursor: grab; touch-action: none; }
+  #knob:active { cursor: grabbing; }
+
+  #labels { position: absolute; top: 0; left: 0; z-index: 4; }
+  .lab { position: absolute; white-space: nowrap; font-size: 11px; color: #a8a8a8; cursor: pointer; display: flex; align-items: center; gap: 6px;
+         padding: 1px 6px 1px 2px; border-radius: 3px; background: rgba(5,5,5,.75); transform: translateY(-50%); }
+  .lab:hover { color: #fff; background: #151515; }
+  .lab .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .lab .pct { color: var(--hot); opacity: .8; }
+  .lab .x { display: none; color: var(--dim); }
+  .lab:hover .x { display: inline; }
+
+  #status { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: center; gap: 0;
+            font-size: 10px; color: #5a5a5a; background: linear-gradient(transparent, var(--bg) 40%); padding: 18px 0 6px; }
+  #status span { padding: 0 14px; border-left: 1px solid #1d1d1d; }
+  #status span:first-child { border-left: 0; }
+  #status b { color: #9a9a9a; font-weight: normal; }
+  #status .click { cursor: pointer; }
+
+  #toast { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); z-index: 30; background: #1a1a1a; border: 1px solid #333;
+           padding: 6px 12px; font-size: 11px; border-radius: 4px; display: none; max-width: 80vw; }
+  #toast.err { border-color: var(--hot); }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 40; display: none; align-items: center; justify-content: center; }
+  .modal.open { display: flex; }
+  .card { background: #0d0d0d; border: 1px solid #262626; border-radius: 6px; padding: 18px 22px; width: min(560px, 92vw); max-height: 88vh; overflow: auto;
+          -webkit-user-select: text; user-select: text; }
+  .card h2 { font-size: 13px; margin: 0 0 12px; letter-spacing: .06em; font-weight: normal; color: #fff; }
+  .card label { display: block; margin: 10px 0 4px; color: var(--dim); font-size: 11px; }
+  .card input, .card select, .card textarea { width: 100%; background: #050505; color: var(--fg); border: 1px solid #2a2a2a; border-radius: 3px; padding: 6px 8px; font: 12px var(--mono); }
+  .card textarea { min-height: 70px; resize: vertical; }
+  .card .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .card p, .card li { font-size: 11.5px; color: #a0a0a0; line-height: 1.6; }
+  .card kbd { border: 1px solid #333; border-radius: 3px; padding: 0 4px; font: 10.5px var(--mono); color: #ccc; }
+  .card .hot { color: var(--hot); }
+  .radio { display: flex; gap: 16px; flex-wrap: wrap; }
+  .radio label { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--fg); }
+  .radio input { width: auto; }
+
+  #status span, #top { white-space: nowrap; }
+  @media (max-width: 640px) {
+    :root { --text-w: calc(100vw - 96px); }
+    html, body { font-size: 12px; }
+    #top .title { display: none; }
+    #top { justify-content: flex-end; }
+    #top .mode { margin-right: auto; }
+    #text { margin-left: 84px; }
+    .ln { left: 0; width: 14px; font-size: 8px; }
+    .rl { left: 18px; }
+    .rl i { width: 4px; height: 7px; }
+    .rl .pm { margin-left: 3px; width: 5px; }
+    .tk { left: 76px; }
+    #status { font-size: 9px; }
+    #status span { padding: 0 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="top">
+  <span class="title">REALTIME VECTOR STEERING</span>
+  <span id="modeTag" class="mode"></span>
+  <button id="btnNew">new story</button>
+  <button id="btnSettings">settings</button>
+  <button id="btnHelp">?</button>
+</div>
+
+<div id="stage">
+  <div id="lnum"></div>
+  <div id="rail"></div>
+  <div id="ticks"></div>
+  <div id="text"></div>
+  <svg id="ov"></svg>
+  <div id="labels"></div>
+  <div id="knob" title="drag down: write · drag up: rewind · drag sideways: steer"></div>
+</div>
+
+<div id="status"></div>
+<div id="toast"></div>
+
+<div class="modal" id="mHelp"><div class="card">
+  <h2>REALTIME VECTOR STEERING</h2>
+  <p>A live writing instrument. The model writes. You steer it while it writes.</p>
+  <ul>
+    <li><span class="hot">Knob</span> (the dot at the end of the text)
+      <ul>
+        <li>Drag <b>down</b>: the model writes until the text reaches your finger.</li>
+        <li>Drag <b>up</b> onto a word: rewind to there. Write again for a fresh take.</li>
+        <li>Drag <b>sideways</b> (or hold still): open the dial. It goes deeper the further you drag.
+          <b>Ring 1</b>: pick a task (next, dialogue, twist, action, memory) or a ◇ steering dimension.
+          <b>Ring 2</b>: the task's options. For a task, these are several futures the model predicts,
+          each with its probability. For ◇, a pole, where distance = strength.
+          <b>Beyond</b>: add the chosen future and keep writing.</li>
+        <li>Tap: write a few more lines. Tap while writing: stop.</li>
+      </ul></li>
+    <li><span class="hot">Left rail</span>: how strongly each line connects to the text that comes next.
+      Underlined words are the strongest links (pins).</li>
+    <li><span class="hot">Attention boxes</span>: drag across words to box them. Drag a box to move it.
+      Double-click a box to remove it. Boxed words get extra weight in the next passage.</li>
+    <li><span class="hot">Vectors</span> show on the right. After each passage, the model scans the text
+      and links each vector to the sentence that realises it. Click a vector to remove it.</li>
+    <li>Keys: <kbd>↓</kbd>/<kbd>space</kbd> write · <kbd>↑</kbd> rewind one sentence · <kbd>esc</kbd> stop.</li>
+  </ul>
+  <p>Engines: <b>demo</b> (offline, rule-based), <b>local model</b> (real steering of an open-weights
+    model's attention and activations, via server/steer_server.py), and <b>Claude API</b> (prompt-level steering only).</p>
+  <div class="row"><button data-close>start</button></div>
+</div></div>
+
+<div class="modal" id="mSettings"><div class="card">
+  <h2>SETTINGS</h2>
+  <label>Engine</label>
+  <div class="radio">
+    <label><input type="radio" name="engine" value="demo"> demo (offline)</label>
+    <label><input type="radio" name="engine" value="local"> local model (real steering)</label>
+    <label><input type="radio" name="engine" value="claude"> Claude API</label>
+  </div>
+  <label for="sServer">Steering server (local model)</label>
+  <input id="sServer" placeholder="http://localhost:8000">
+  <p>Run <b>server/steer_server.py</b>. It runs an open-weights model and steers its internals:
+    real attention, attention boosts on boxed words, and steering vectors added to the residual stream.
+    The Claude API engine can only steer through the prompt: it gives no access to attention or activations.</p>
+  <label for="sKey">Anthropic API key</label>
+  <input id="sKey" type="password" placeholder="sk-ant-..." autocomplete="off">
+  <p>The key stays in this browser (localStorage). Calls go straight from this page to api.anthropic.com.
+    Use a key with a low spend limit. Do not use this on a shared computer.</p>
+  <label for="sModel">Model</label>
+  <select id="sModel">
+    <option value="claude-opus-5-5">claude-opus-5-5 (best writing)</option>
+    <option value="claude-sonnet-5-5">claude-sonnet-5-5 (balanced)</option>
+    <option value="claude-haiku-5-5">claude-haiku-5-5 (fastest, cheapest)</option>
+  </select>
+  <div class="row"><button data-close>cancel</button><button id="sSave">save</button></div>
+</div></div>
+
+<div class="modal" id="mNew"><div class="card">
+  <h2>NEW STORY</h2>
+  <label for="nPremise">Premise or opening line (empty = surprise me)</label>
+  <textarea id="nPremise" placeholder="A cartographer finds a street that is not on any map..."></textarea>
+  <label><input type="checkbox" id="nVerbatim" style="width:auto"> use my text as the opening, word for word</label>
+  <div class="row"><button data-close>cancel</button><button id="nGo">begin</button></div>
+</div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

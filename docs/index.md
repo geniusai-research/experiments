@@ -5,6 +5,7 @@ Here you can view the experiments that are performed in GeniusAI.
 
 ### Tasks:
 * **SHAP Sampling methods:** Here we tried to compare various kinds of sampling techniques to see what sampling methods works best for the SHAP distributions. [Checkout](https://github.com/geniusai-research/experiments/blob/main/docs/shap-sampling.md)
+* **Realtime LLM Vector Steering:** A live writing instrument. Drag a knob to make the model write or rewind, box words to draw its attention, and add steering vectors (tone, tension, focus) that act on a real open-weights model's activations. [Open](vector-steering/)
 
 
 ### Support or Contact
