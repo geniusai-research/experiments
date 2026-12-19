@@ -1,0 +1,38 @@
+[package]
+name = "post-steering"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Post Steering: a live, steerable writer for LinkedIn posts and Instagram Reel scripts (Rust + WebAssembly)"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+post-core = { path = "../reference/rust/post-core" }
+leptos = { version = "0.8", features = ["csr"] }
+anthropic = { version = "0.3", default-features = false, features = ["reqwest"] }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+gloo-timers = { version = "0.3", features = ["futures"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+console_error_panic_hook = "0.1"
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+  "Window", "Document", "Element", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement", "HtmlSelectElement",
+  "DomRect", "Node", "NodeList", "Performance", "Storage", "Request", "RequestInit", "RequestMode", "Response",
+  "Headers", "ReadableStream", "ReadableStreamDefaultReader", "AbortController", "AbortSignal", "PointerEvent",
+  "MouseEvent", "KeyboardEvent", "Event", "EventTarget", "CssStyleDeclaration", "Navigator", "Clipboard",
+  "DomTokenList", "Location", "ScrollToOptions", "ScrollBehavior",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+
+[workspace]

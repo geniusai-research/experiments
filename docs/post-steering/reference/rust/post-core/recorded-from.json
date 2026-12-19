@@ -1,0 +1,76 @@
+{
+  "unit": "core.ts",
+  "files": 2,
+  "fingerprint": "57fb9a7a6709adc3",
+  "file_sha256": {
+    "core.guard.ts": "3e733ffd6d8afc6e98ecd27cc627693aca9e3766cde599a7bcb8c7bcec744264",
+    "core.ts": "0507dc99477d2faf102a0d13b91e3404920564ab6b0bb2c0d5c53a7f00bc1d80"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": 1e-9,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Etc/UTC"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": null
+  },
+  "cases": 10440,
+  "cases_hash": "35033c8b2ba68a0e",
+  "coverage": {
+    "lines": 838,
+    "reached": 835,
+    "files": [
+      {
+        "file": "core.guard.ts",
+        "lines": 115,
+        "reached": 115,
+        "missed": ""
+      },
+      {
+        "file": "core.ts",
+        "lines": 723,
+        "reached": 720,
+        "missed": "746-748"
+      }
+    ]
+  },
+  "generated": 10440,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "ran": [
+    "core.guard.ts",
+    "core.ts"
+  ],
+  "runtime": {
+    "program": "node",
+    "version": "v22.23.5",
+    "v8": "12.4.254.21-node.57",
+    "icu": "78.3",
+    "unicode": "17.0",
+    "tz": "2026e",
+    "cldr": "48.0",
+    "intl_locale": "en-US"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/post-core",
+      "--inputs",
+      "inputs.jsonl",
+      "--float-tolerance",
+      "1e-9"
+    ],
+    "cwd": "../.."
+  }
+}

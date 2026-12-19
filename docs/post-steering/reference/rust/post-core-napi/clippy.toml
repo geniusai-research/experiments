@@ -1,0 +1,2 @@
+# demoContinue in core.ts takes 8 arguments, and the generated bindings mirror it.
+too-many-arguments-threshold = 8

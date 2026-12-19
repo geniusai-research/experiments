@@ -20,6 +20,7 @@ import bisect
 import json
 import math
 import os
+import queue
 import re
 import threading
 import time
@@ -30,6 +31,7 @@ import torch
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from transformers import AttentionInterface, AttentionMaskInterface, AutoModelForCausalLM, AutoTokenizer
@@ -287,31 +289,36 @@ FOCUS_POLES = {"protagonist", "narrator"}
 _DIR_CACHE = {}
 
 
-def pole_texts(pole):
+def pole_texts(pole, examples=None):
+    # The client can send its own example sentences per pole (e.g. post tones such as "bold" or "hype").
+    if examples and len(examples.get(pole) or []) >= 2:
+        return list(examples[pole])
     if pole in TEMPLATES:
         return TEMPLATES[pole]
     return [t.format(n=pole) for t in NAME_TEMPLATES]
 
 
 @torch.no_grad()
-def pole_mean(pole):
-    key = ("mean", pole)
+def pole_mean(pole, examples=None):
+    texts = pole_texts(pole, examples)
+    key = ("mean", pole, tuple(texts))
     if key not in _DIR_CACHE:
         hs = []
-        for t in pole_texts(pole):
+        for t in texts:
             h = hidden_at(encode(t)[0])
             hs.append(h[1:].mean(0))
         _DIR_CACHE[key] = torch.stack(hs).mean(0)
     return _DIR_CACHE[key]
 
 
-def direction(pole, poles):
+def direction(pole, poles, examples=None):
     others = [p for p in (poles or []) if p != pole]
     if not others:
         others = ["narrator"] if pole not in FOCUS_POLES else ["protagonist" if pole == "narrator" else "narrator"]
-    key = ("dir", pole, tuple(sorted(others)))
+    ex = tuple(sorted((k, tuple(v)) for k, v in (examples or {}).items()))
+    key = ("dir", pole, tuple(sorted(others)), ex)
     if key not in _DIR_CACHE:
-        d = pole_mean(pole) - torch.stack([pole_mean(p) for p in others]).mean(0)
+        d = pole_mean(pole, examples) - torch.stack([pole_mean(p, examples) for p in others]).mean(0)
         _DIR_CACHE[key] = d / (d.norm() + 1e-6)
     return _DIR_CACHE[key]
 
@@ -325,6 +332,7 @@ class Vec(BaseModel):
     dim: str = ""
     pole: str
     poles: list[str] = []
+    examples: dict[str, list[str]] = {}
     strength: float = 0.5
 
 
@@ -339,6 +347,8 @@ class GenReq(BaseModel):
     max_push: float = 0.9
     temperature: float = 0.8
     top_p: float = 0.92
+    # stop at a blank line (stories); posts set this to false, since they have blank lines between beats
+    blank_stop: bool = True
 
 
 class PredictReq(GenReq):
@@ -372,7 +382,7 @@ def build_delta(story, box_pos, vectors, box_steer, alpha, max_push):
     delta = torch.zeros(h.shape[-1], device=h.device)
     info = {"vectors": [], "box": 0.0}
     for v in vectors:
-        d = direction(v.pole, v.poles)
+        d = direction(v.pole, v.poles, v.examples)
         s = max(0.0, min(1.0, v.strength)) * alpha / 10.0
         delta += s * norm * d
         info["vectors"].append({"pole": v.pole, "scale": round(s, 3)})
@@ -437,12 +447,51 @@ def prepare(v: Vec):
     t = time.time()
     with LOCK:
         reset_state()
-        direction(v.pole, v.poles)
+        direction(v.pole, v.poles, v.examples)
     return {"ok": True, "ms": round((time.time() - t) * 1000)}
 
 
 def sse(obj):
     return "data: " + json.dumps(obj) + "\n\n"
+
+
+def stream_worker(produce):
+    """Stream a generator from a worker thread.
+
+    The generator holds the model LOCK while it runs. If the client goes away mid-stream, the
+    worker sees the stop flag at the next item and closes the generator, which releases the
+    LOCK. (Iterating the generator straight from StreamingResponse left it suspended, still
+    holding the LOCK, so every later request waited forever.)
+    """
+    q, stop = queue.Queue(), threading.Event()
+
+    def work():
+        g = produce()
+        try:
+            for item in g:
+                q.put(item)
+                if stop.is_set():
+                    break
+        except Exception as e:  # report instead of hanging the client
+            q.put(sse({"t": "error", "msg": str(e)}))
+        finally:
+            g.close()
+            q.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    async def body():
+        try:
+            while True:
+                item = await run_in_threadpool(q.get)
+                if item is None:
+                    break
+                yield item
+        finally:
+            stop.set()
+
+    return StreamingResponse(body(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
 
 
 @app.post("/generate")
@@ -481,7 +530,7 @@ def generate(req: GenReq):
                 full = TOK.decode(gen, skip_special_tokens=True)
                 if "\ufffd" not in full[len(sent):]:
                     piece = full[len(sent):]
-                    if "\n\n" in full:
+                    if req.blank_stop and "\n\n" in full:
                         piece = full[len(sent): full.index("\n\n")]
                         if piece:
                             yield sse({"t": "text", "s": piece})
@@ -503,7 +552,7 @@ def generate(req: GenReq):
             reset_state()
             LOCK.release()
 
-    return StreamingResponse(run(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+    return stream_worker(run)
 
 
 @app.post("/analyze")
@@ -546,7 +595,7 @@ def scan(req: ScanReq):
         base = [m for m in (sent_mean(a, b) for a, b in req.base) if m is not None]
         matches = []
         for vi, v in enumerate(req.vectors):
-            d = direction(v.pole, v.poles)
+            d = direction(v.pole, v.poles, v.examples)
             if len(base) >= 2:
                 bp = torch.stack([m @ d for m in base])
             else:
@@ -593,6 +642,15 @@ def task_cue(task, story):
         "twist": " But then",
         "action": " Suddenly,",
         "memory": f" {names[0] if names else 'She'} remembered",
+        # post and script tasks (Post Steering)
+        "hook": "\n\n",
+        "story": " Last year, I",
+        "insight": " The lesson:",
+        "proof": " The numbers:",
+        "cta": " What",
+        "beat": "\n",
+        "visual": "\n[",
+        "caption": "\n[On screen:",
     }.get(task, "")
 
 
@@ -639,7 +697,7 @@ def predict(req: PredictReq):
                     past, logits = out.past_key_values, out.logits[:, -1]
             preds, seen = [], set()
             for i in range(n):
-                txt = (cue + TOK.decode(gens[i], skip_special_tokens=True)).split("\n")[0].strip()
+                txt = (cue.lstrip("\n") + TOK.decode(gens[i], skip_special_tokens=True)).split("\n")[0].strip()
                 m = re.search(r"^.*?[.!?][\"'”’)]*(?=\s|$)", txt)
                 if m and len(m.group(0).split()) >= 3:
                     txt = m.group(0)
