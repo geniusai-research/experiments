@@ -532,15 +532,15 @@ function placeLabels() {
 function updateStatus() {
   const busy = !!gen;
   statusEl.innerHTML =
-    `<span>» <b>${stats.wps ? stats.wps.toFixed(1) : "–"}</b> w/s</span>` +
-    `<span>▾ <b>${stats.latency ? Math.round(stats.latency) + "ms" : "–"}</b></span>` +
-    `<span>¶ <b>${tokens.length}</b>${stats.added ? "+" + stats.added : ""}</span>` +
+    `<span>speed <b>${stats.wps ? stats.wps.toFixed(1) : "–"}</b> w/s</span>` +
+    `<span>first word <b>${stats.latency ? Math.round(stats.latency) + " ms" : "–"}</b></span>` +
+    `<span>words <b>${tokens.length}</b>${stats.added ? " +" + stats.added : ""}</span>` +
     `<span>box <b>${boxes.length}</b></span>` +
     `<span>steer <b>${vectors.length}</b></span>` +
     `<span>pin <b>${pins.length}</b></span>` +
     `<span>attn <b>${isLocal() && modelAttn ? "model" : "est."}</b></span>` +
-    `<span class="click" id="stSound">♪ <b>${settings.sound ? "on" : "off"}</b></span>` +
-    `<span>${busy ? "<b style='color:#ff5a3c'>writing</b>" : engineLabel()}</span>`;
+    `<span class="click" id="stSound">sound <b>${settings.sound ? "on" : "off"}</b></span>` +
+    `<span>${busy ? "<b style='color:var(--hot)'>writing</b>" : engineLabel()}</span>`;
   $("#stSound").onclick = () => {
     settings.sound = !settings.sound;
     store.set("vs.sound", settings.sound ? "on" : "off");
