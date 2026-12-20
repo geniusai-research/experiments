@@ -110,22 +110,56 @@
   .radio input { width: auto; }
 
   #status span, #top { white-space: nowrap; }
+  /* write / rewind buttons and the short guide: phones and touch screens only */
+  #acts { display: none; }
+  .touch-only { display: none; }
+
   @media (max-width: 640px) {
-    :root { --text-w: calc(100vw - 96px); }
-    html, body { font-size: 12px; }
+    /* bigger text, a slimmer rail, and thumb-sized controls */
+    :root { --text-w: calc(100vw - 62px); }
+    html, body { font-size: 15.5px; line-height: 1.7; }
     #top .title { display: none; }
-    #top { justify-content: flex-end; }
-    #top .mode { margin-right: auto; }
-    #text { margin-left: 84px; }
-    .ln { left: 0; width: 14px; font-size: 8px; }
-    .rl { left: 18px; }
-    .rl i { width: 4px; height: 7px; }
-    .rl .pm { margin-left: 3px; width: 5px; }
-    .tk { left: 76px; }
-    #status { font-size: 9px; }
-    #status span { padding: 0 6px; }
+    #top { justify-content: flex-end; padding: calc(8px + env(safe-area-inset-top)) 12px 14px; font-size: 12px; gap: 6px; }
+    #top .mode { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #top button { min-height: 40px; padding: 0 12px; flex: none; }
+    #stage { padding-top: calc(72px + env(safe-area-inset-top)); }
+    #text { margin-left: 48px; }
+    .ln { display: none; }
+    .rl { left: 8px; }
+    .rl i { width: 2px; height: 9px; }
+    .rl .pm { display: none; }
+    .tk { left: 40px; }
+    #status { display: none; }
+
+    #acts { display: flex; gap: 8px; position: fixed; z-index: 21; left: 14px; right: 14px;
+            bottom: calc(70px + env(safe-area-inset-bottom)); }
+    #acts button { flex: 1; min-height: 46px; font-size: 14px; background: #0d0d0d; border-radius: 6px; }
+    #acts #aWrite { flex: 2; border-color: var(--hot); color: #fff; }
+    #acts #aWrite.busy { background: var(--hot-soft); }
+
+    #draft { bottom: calc(12px + env(safe-area-inset-bottom)); padding: 4px 4px 4px 12px; align-items: center; }
     #draft label { display: none; }
-    #draft button { padding: 6px 12px; }
+    #draft textarea { font-size: 16px; height: 26px; } /* 16px: iOS does not zoom the page on focus */
+    #draft button { min-height: 40px; padding: 0 14px; font-size: 13px; }
+    #toast { bottom: calc(128px + env(safe-area-inset-bottom)); font-size: 13px; width: max-content; }
+
+    .modal { align-items: flex-end; }
+    .card { width: 100vw; max-height: 86vh; border-radius: 14px 14px 0 0; border-width: 1px 0 0; padding: 20px 18px 0; }
+    .card h2 { font-size: 14px; }
+    .card p, .card li { font-size: 14.5px; line-height: 1.6; color: #b4b4b4; }
+    .card ul { padding-left: 18px; }
+    .card li { margin: 8px 0; }
+    .card label { font-size: 13px; }
+    .card input, .card select, .card textarea { font-size: 16px; padding: 10px; }
+    .card .radio { flex-direction: column; gap: 12px; font-size: 14.5px; }
+    .card .row { position: sticky; bottom: 0; margin: 14px -18px 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+                 background: #0d0d0d; border-top: 1px solid #1d1d1d; }
+    .card .row button { flex: 1; min-height: 46px; font-size: 14px; }
+    .touch-only { display: block; }
+    .desk-only { display: none; }
+  }
+  @media (pointer: coarse) {
+    #knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
   }
 </style>
 </head>
@@ -148,6 +182,10 @@
   <div id="knob" title="drag down: write · drag up: rewind · drag sideways: steer"></div>
 </div>
 
+<div id="acts">
+  <button type="button" id="aRewind">rewind</button>
+  <button type="button" id="aWrite">write</button>
+</div>
 <form id="draft" autocomplete="off">
   <label for="dText">new draft</label>
   <textarea id="dText" rows="1" placeholder="type or paste your opening"></textarea>
@@ -160,7 +198,13 @@
 <div class="modal" id="mHelp"><div class="card">
   <h2>REALTIME VECTOR STEERING</h2>
   <p>A live writing instrument. The model writes. You steer it while it writes.</p>
-  <ul>
+  <ul class="touch-only">
+    <li><span class="hot">Write</span>: tap <b>write</b>, or drag the dot at the end of the text down.</li>
+    <li><span class="hot">Rewind</span>: tap <b>rewind</b> to drop the last sentence, or drag the dot up onto a word.</li>
+    <li><span class="hot">Steer</span>: press and hold the dot, then slide to a task or a ◇ direction. Slide further for more.</li>
+    <li><span class="hot">Your own text</span>: type it in the bar at the bottom and tap <b>start</b>.</li>
+  </ul>
+  <ul class="desk-only">
     <li><span class="hot">Knob</span> (the dot at the end of the text)
       <ul>
         <li>Drag <b>down</b>: the model writes until the text reaches your finger.</li>
@@ -180,7 +224,7 @@
       and links each vector to the sentence that realises it. Click a vector to remove it.</li>
     <li>Keys: <kbd>↓</kbd>/<kbd>space</kbd> write · <kbd>↑</kbd> rewind one sentence · <kbd>esc</kbd> stop.</li>
   </ul>
-  <p>Engines: <b>demo</b> (offline, rule-based), <b>local</b> (the Claude Code on this computer via
+  <p class="desk-only">Engines: <b>demo</b> (offline, rule-based), <b>local</b> (the Claude Code on this computer via
     server/claude_local_server.py, or real steering of an open-weights model's attention and activations
     via server/steer_server.py), and <b>Claude API</b> (prompt-level steering only).</p>
   <div class="row"><button data-close>start</button></div>

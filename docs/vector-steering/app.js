@@ -547,6 +547,8 @@ function updateStatus() {
     updateStatus();
   };
   $("#modeTag").textContent = "· " + engineLabel();
+  $("#aWrite").textContent = busy ? "stop" : "write";
+  $("#aWrite").classList.toggle("busy", !!busy);
 }
 
 function engineLabel() {
@@ -1022,18 +1024,26 @@ window.addEventListener("keydown", (ev) => {
   if (ev.target.closest?.("#draft")) return; // typing a new draft: keys belong to the text box
   if (ev.key === "ArrowDown" || ev.key === " ") {
     ev.preventDefault();
-    startGeneration(endPos(tokens.length - 1).y + LINE_H() * 4);
+    writeMore();
   } else if (ev.key === "ArrowUp") {
     ev.preventDefault();
-    stopGeneration();
-    const last = sentences[sentences.length - 1];
-    const prev = sentences[sentences.length - 2];
-    if (last && prev) { truncateAfter(prev.b); stats.added = 0; tick(500, 0.04); render(); }
+    rewindSentence();
   } else if (ev.key === "Escape") {
     if (gesture) cancelGesture();
     stopGeneration();
   }
 });
+
+function writeMore() { startGeneration(endPos(tokens.length - 1).y + LINE_H() * 4); }
+function rewindSentence() {
+  stopGeneration();
+  const last = sentences[sentences.length - 1];
+  const prev = sentences[sentences.length - 2];
+  if (last && prev) { truncateAfter(prev.b); stats.added = 0; tick(500, 0.04); render(); }
+}
+// thumb buttons (phones): the same actions as the keys
+$("#aWrite").onclick = () => (gen ? stopGeneration() : writeMore());
+$("#aRewind").onclick = rewindSentence;
 
 // ------------------------------------------------------------------ modals
 function openModal(id) { closeModals(); $(id).classList.add("open"); }
