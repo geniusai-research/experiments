@@ -1019,6 +1019,7 @@ window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") closeModals();
     return;
   }
+  if (ev.target.closest?.("#draft")) return; // typing a new draft: keys belong to the text box
   if (ev.key === "ArrowDown" || ev.key === " ") {
     ev.preventDefault();
     startGeneration(endPos(tokens.length - 1).y + LINE_H() * 4);
@@ -1123,6 +1124,44 @@ $("#nGo").onclick = async () => {
   } catch (e) {
     apiError(e);
   }
+};
+
+// ------------------------------------------------------------------ new draft (on the same screen)
+// Type or paste an opening in the bar at the bottom: it replaces the text and steering starts
+// from it. Empty = a fresh opening. "undo" brings back the draft that was replaced.
+const dText = $("#dText"), draftBar = $("#draft");
+let replaced = null;
+function growDraft() {
+  dText.style.height = "22px";
+  if (dText.value) dText.style.height = Math.min(dText.scrollHeight, window.innerHeight * 0.4) + "px";
+}
+dText.addEventListener("input", growDraft);
+dText.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); draftBar.requestSubmit(); }
+  else if (ev.key === "Escape") dText.blur();
+});
+draftBar.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const typed = dText.value.trim();
+  stopGeneration();
+  const before = text;
+  try {
+    newStory(typed || (await engine.opening("")));
+  } catch (e) { apiError(e); return; }
+  replaced = before;
+  draftBar.classList.toggle("undo", !!before.trim());
+  dText.value = "";
+  growDraft();
+  dText.blur();
+  toast(typed ? "New draft. Drag the knob down, or press space, to write on from it." : "Fresh draft. Drag the knob down, or press space, to write.");
+});
+$("#dUndo").onclick = () => {
+  if (replaced === null) return;
+  stopGeneration();
+  newStory(replaced);
+  replaced = null;
+  draftBar.classList.remove("undo");
+  toast("Brought back the previous draft.");
 };
 
 function newStory(opening) {
