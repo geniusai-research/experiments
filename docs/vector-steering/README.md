@@ -97,7 +97,16 @@ short template prompts, so some poles steer more clearly than others.
 
 ## Engines
 
-- **Local model (real steering).** See above.
+- **Local (models on this computer).** Settings → local shows a list of what this computer can
+  write with, and marks each one available or not.
+  - **Claude Code on this computer.** Run `python3 server/claude_local_server.py` (standard
+    library only, no key). It calls the `claude` CLI you are already signed in to. Sonnet, Opus
+    and Haiku are listed. Steering goes through the prompt: boxes and vectors are written into
+    the request, and the scan is Claude's judgement. The rail uses the page's own estimate.
+  - **Ollama models** are listed when Ollama is running (prompt steering; not tested here).
+  - **Open-weights model, real steering.** Run `server/steer_server.py` instead. See above.
+  - The Claude server listens on 127.0.0.1 only and answers only pages from localhost, the
+    Vercel site and the GitHub Pages site (`ALLOW_ORIGINS` adds more).
 
 - **Demo (default).** Offline, rule-based writer. It picks tagged sentences
   that match the active vectors. No key, no network.

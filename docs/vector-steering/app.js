@@ -16,16 +16,19 @@ const settings = {
   key: store.get("vs.key") || "",
   model: store.get("vs.model") || "claude-opus-5-5",
   server: store.get("vs.server") || "http://localhost:8000",
+  localModel: store.get("vs.localModel") || "",
   sound: store.get("vs.sound") !== "off",
 };
 let engine = makeEngine();
 function makeEngine() {
-  if (settings.engine === "local") return new LocalEngine({ url: settings.server });
+  if (settings.engine === "local") return new LocalEngine({ url: settings.server, model: settings.localModel });
   if (settings.engine === "claude" && settings.key) return new ClaudeEngine({ apiKey: settings.key, model: settings.model });
   return new DemoEngine();
 }
 const isDemo = () => engine instanceof DemoEngine;
 const isLocal = () => engine instanceof LocalEngine;
+// true when the local server steers inside the model (steer_server.py), not through the prompt
+const isRealSteer = () => isLocal() && serverInfo?.mode !== "prompt";
 let modelAttn = null;   // per-word attention from the model (local engine only)
 let serverInfo = null;  // /health of the local server
 
@@ -419,7 +422,7 @@ function predictSvg(g) {
   if (sel) {
     const lines = wrap(sel.text, 64).slice(0, 3);
     lines.forEach((l, k) => { s += `<text class="big" x="${cx}" y="${cy + RA + 82 + k * 16}" text-anchor="middle">${esc(l)}</text>`; });
-    const src = isLocal() ? "model probability" : isDemo() ? "demo" : "model's estimate";
+    const src = isRealSteer() ? "model probability" : isDemo() ? "demo" : "model's estimate";
     s += `<text x="${cx}" y="${cy + RA + 86 + lines.length * 16}" text-anchor="middle" style="font-size:9.5px;fill:#666">${Math.round((sel.p ?? 0) * 100)}% ${src} · release: add it${g.go ? " and keep writing" : " · drag further: add + keep writing"}</text>`;
   }
   return s;
@@ -548,20 +551,26 @@ function updateStatus() {
 
 function engineLabel() {
   if (isDemo()) return "demo engine";
-  if (isLocal()) return serverInfo ? `local · ${serverInfo.model.split("/").pop()} · real steering` : "local (connecting…)";
+  if (isLocal()) {
+    if (!serverInfo) return "local (connecting…)";
+    const name = settings.localModel && serverInfo.mode === "prompt" ? settings.localModel.replace(":", " ") : serverInfo.model.split("/").pop();
+    return `local · ${name} · ${serverInfo.mode === "prompt" ? "prompt steering" : "real steering"}`;
+  }
   return settings.model + " · prompt steering";
 }
 
 async function connectLocal() {
   try {
     serverInfo = await engine.health();
-    toast(`Connected: ${serverInfo.model} on ${serverInfo.device}. Steering layer ${serverInfo.steer_layer}.`);
+    toast(serverInfo.mode === "prompt"
+      ? `Connected: ${serverInfo.device}. Steering goes through the prompt.`
+      : `Connected: ${serverInfo.model} on ${serverInfo.device}. Steering layer ${serverInfo.steer_layer}.`);
     axes = null;
     prefetchAxes(true);
     refreshAttention();
   } catch (e) {
     serverInfo = null;
-    toast(`No steering server at ${settings.server}. Start server/steer_server.py, or pick another engine.`, true);
+    toast(`No local server at ${settings.server}. Run: python3 server/claude_local_server.py (or pick another engine).`, true);
   }
   updateStatus();
 }
@@ -725,7 +734,7 @@ async function runScan(startWord, demoRealized) {
       for (const m of matches) {
         const s = newSents[m.sentence];
         // local engine: z-score of the sentence's activation along the vector vs earlier sentences
-        const ok = isLocal() ? m.z >= 1.0 : m.confidence >= 0.35;
+        const ok = isRealSteer() ? m.z >= 1.0 : m.confidence >= 0.35;
         if (s && ok) found.push({ vid: vs[m.vector].id, a: s.a, b: s.b, conf: m.confidence, z: m.z });
       }
     }
@@ -737,9 +746,9 @@ async function runScan(startWord, demoRealized) {
   realized = realized.filter((r) => !found.some((f) => f.vid === r.vid));
   realized.push(...found.filter((f) => f.b < tokens.length));
   if (found.length) {
-    const zs = isLocal() ? " · " + found.map((f) => `${vectors.find((v) => v.id === f.vid)?.pole} z=${f.z}`).join(", ") : "";
+    const zs = isRealSteer() ? " · " + found.map((f) => `${vectors.find((v) => v.id === f.vid)?.pole} z=${f.z}`).join(", ") : "";
     toast(`scan: ${found.length} of ${vectors.length} vector${vectors.length > 1 ? "s" : ""} realised${zs}`);
-  } else if (isLocal() && vectors.length) toast("scan: no sentence moved clearly along the vectors (z < 1)");
+  } else if (isRealSteer() && vectors.length) toast("scan: no sentence moved clearly along the vectors (z < 1)");
   scheduleRender();
 }
 
@@ -1036,13 +1045,56 @@ $("#btnSettings").onclick = () => {
   $("#sKey").value = settings.key;
   $("#sModel").value = settings.model;
   $("#sServer").value = settings.server;
+  loadLocalModels();
   openModal("#mSettings");
 };
+// Fill the local-model list with what the server on this computer reports as available.
+let modelsReq = 0;
+async function loadLocalModels() {
+  const sel = $("#sLocalModel"), hint = $("#sLocalHint");
+  const url = $("#sServer").value.trim() || "http://localhost:8000";
+  const mine = ++modelsReq;
+  const one = (label, value = "", disabled = false) => {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = label; o.disabled = disabled;
+    return o;
+  };
+  sel.replaceChildren(one("looking on this computer…", settings.localModel));
+  let list = null, health = null;
+  try {
+    const probe = new LocalEngine({ url });
+    health = await probe.health();
+    list = await probe.models();
+  } catch {}
+  if (mine !== modelsReq) return;
+  if (!health) {
+    sel.replaceChildren(one("no local server found", settings.localModel, true));
+    sel.selectedIndex = 0;
+    hint.textContent = `Nothing answers at ${url}. In a terminal run: python3 server/claude_local_server.py`;
+    return;
+  }
+  if (!list) { // steer_server.py: one open-weights model
+    sel.replaceChildren(one(`${health.model.split("/").pop()} · real steering — available`, ""));
+    hint.textContent = `steer_server.py is running ${health.model} on ${health.device}.`;
+    return;
+  }
+  sel.replaceChildren(...list.models.map((m) =>
+    one(`${m.label} — ${m.available ? "available" : m.note || "not available"}`, m.id, !m.available)));
+  const want = settings.localModel || list.default;
+  sel.value = list.models.some((m) => m.id === want && m.available) ? want : (list.models.find((m) => m.available)?.id || "");
+  const ready = list.models.filter((m) => m.available).length;
+  hint.textContent = ready
+    ? `${ready} model${ready > 1 ? "s" : ""} ready on this computer. Claude and Ollama models steer through the prompt.`
+    : "The local server is running, but no model is ready on this computer.";
+}
+$("#sServer").addEventListener("change", loadLocalModels);
 $("#sSave").onclick = () => {
   settings.engine = document.querySelector('input[name="engine"]:checked')?.value || "demo";
   settings.key = $("#sKey").value.trim();
   settings.model = $("#sModel").value;
   settings.server = $("#sServer").value.trim() || "http://localhost:8000";
+  settings.localModel = $("#sLocalModel").value || "";
+  store.set("vs.localModel", settings.localModel);
   if (settings.engine === "claude" && !settings.key) { toast("Add an API key to use the Claude engine.", true); return; }
   store.set("vs.engine", settings.engine);
   store.set("vs.key", settings.key);

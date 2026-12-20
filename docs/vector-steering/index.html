@@ -158,8 +158,9 @@
       and links each vector to the sentence that realises it. Click a vector to remove it.</li>
     <li>Keys: <kbd>↓</kbd>/<kbd>space</kbd> write · <kbd>↑</kbd> rewind one sentence · <kbd>esc</kbd> stop.</li>
   </ul>
-  <p>Engines: <b>demo</b> (offline, rule-based), <b>local model</b> (real steering of an open-weights
-    model's attention and activations, via server/steer_server.py), and <b>Claude API</b> (prompt-level steering only).</p>
+  <p>Engines: <b>demo</b> (offline, rule-based), <b>local</b> (the Claude Code on this computer via
+    server/claude_local_server.py, or real steering of an open-weights model's attention and activations
+    via server/steer_server.py), and <b>Claude API</b> (prompt-level steering only).</p>
   <div class="row"><button data-close>start</button></div>
 </div></div>
 
@@ -168,14 +169,18 @@
   <label>Engine</label>
   <div class="radio">
     <label><input type="radio" name="engine" value="demo"> demo (offline)</label>
-    <label><input type="radio" name="engine" value="local"> local model (real steering)</label>
+    <label><input type="radio" name="engine" value="local"> local (models on this computer)</label>
     <label><input type="radio" name="engine" value="claude"> Claude API</label>
   </div>
-  <label for="sServer">Steering server (local model)</label>
+  <label for="sLocalModel">Local model</label>
+  <select id="sLocalModel"><option value="">looking on this computer…</option></select>
+  <p id="sLocalHint">Lists what this computer can write with, and what is ready now.</p>
+  <label for="sServer">Local server</label>
   <input id="sServer" placeholder="http://localhost:8000">
-  <p>Run <b>server/steer_server.py</b>. It runs an open-weights model and steers its internals:
-    real attention, attention boosts on boxed words, and steering vectors added to the residual stream.
-    The Claude API engine can only steer through the prompt: it gives no access to attention or activations.</p>
+  <p>Run <b>server/claude_local_server.py</b> to write with the Claude Code already on this computer:
+    no API key, steering goes through the prompt. Run <b>server/steer_server.py</b> instead for an
+    open-weights model steered inside the model: real attention, attention boosts on boxed words,
+    and steering vectors added to the residual stream.</p>
   <label for="sKey">Anthropic API key</label>
   <input id="sKey" type="password" placeholder="sk-ant-..." autocomplete="off">
   <p>The key stays in this browser (localStorage). Calls go straight from this page to api.anthropic.com.

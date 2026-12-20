@@ -419,12 +419,15 @@ export class DemoEngine {
 }
 
 // ---------------------------------------------------------------- Local model (real steering)
-// Talks to server/steer_server.py, which runs an open-weights model and works on its internals:
-// real attention readout, attention-bias boxes, residual-stream steering vectors, activation scan.
+// Talks to a server on this computer. Two servers speak this API:
+// - server/claude_local_server.py: the Claude Code already installed here (prompt steering).
+// - server/steer_server.py: an open-weights model, steered inside the model (real attention
+//   readout, attention-bias boxes, residual-stream steering vectors, activation scan).
 
 export class LocalEngine {
-  constructor({ url }) {
+  constructor({ url, model }) {
     this.url = (url || "").replace(/\/$/, "");
+    this.model = model || ""; // which local model to write with (ids from /models)
     this.real = true; // attention comes from the model itself
   }
 
@@ -432,11 +435,22 @@ export class LocalEngine {
     const r = await fetch(this.url + path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(this.model ? { ...body, model: this.model } : body),
       signal,
     });
-    if (!r.ok) throw new Error(`steer server ${path}: HTTP ${r.status}`);
+    if (!r.ok) {
+      let msg = "";
+      try { msg = (await r.json()).error || ""; } catch {}
+      throw new Error(msg || `local server ${path}: HTTP ${r.status}`);
+    }
     return r;
+  }
+
+  // What this computer can write with: [{ id, label, available, steering, note }]
+  async models() {
+    const r = await fetch(this.url + "/models", { cache: "no-store" });
+    if (!r.ok) return null; // steer_server.py has no list: it runs one model
+    return r.json();
   }
 
   static vec(v) {
@@ -473,6 +487,7 @@ export class LocalEngine {
           if (ev.t === "text") onText(ev.s);
           else if (ev.t === "attn") onAttn?.(ev.w);
           else if (ev.t === "info") onInfo?.(ev);
+          else if (ev.t === "error") throw new Error(ev.msg || "the local model stopped");
         }
         if (signal?.aborted) { reader.cancel().catch(() => {}); return { aborted: true }; }
       }
