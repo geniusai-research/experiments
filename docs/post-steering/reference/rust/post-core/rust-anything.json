@@ -1,0 +1,872 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "core.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "post-core",
+  "exports": [
+    {
+      "name": "strengthWord",
+      "file": "core.ts",
+      "line": 47,
+      "params": [
+        {
+          "name": "s",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "clip",
+      "file": "core.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "t",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "n",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "wrapText",
+      "file": "core.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "t",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "n",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "platformAxes",
+      "file": "core.ts",
+      "line": 116,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Axis[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "platformTasks",
+      "file": "core.ts",
+      "line": 120,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "taskHint",
+      "file": "core.ts",
+      "line": 124,
+      "params": [
+        {
+          "name": "task",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "platformName",
+      "file": "core.ts",
+      "line": 128,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dialAxes",
+      "file": "core.ts",
+      "line": 133,
+      "params": [
+        {
+          "name": "axes",
+          "ts_type": "Axis[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Axis[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "tokenize",
+      "file": "core.ts",
+      "line": 143,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Token[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sentenceRanges",
+      "file": "core.ts",
+      "line": 164,
+      "params": [
+        {
+          "name": "tokens",
+          "ts_type": "Token[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Range[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stem",
+      "file": "core.ts",
+      "line": 180,
+      "params": [
+        {
+          "name": "w",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "textAttention",
+      "file": "core.ts",
+      "line": 195,
+      "params": [
+        {
+          "name": "tokens",
+          "ts_type": "Token[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "lines",
+          "ts_type": "Range[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "boxes",
+          "ts_type": "Range[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "poles",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Attention",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "modelAttention",
+      "file": "core.ts",
+      "line": 251,
+      "params": [
+        {
+          "name": "weights",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tokens",
+          "ts_type": "Token[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "lines",
+          "ts_type": "Range[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "boxes",
+          "ts_type": "Range[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Attention",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dimAngle",
+      "file": "core.ts",
+      "line": 275,
+      "params": [
+        {
+          "name": "i",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "n",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "poleAngle",
+      "file": "core.ts",
+      "line": 279,
+      "params": [
+        {
+          "name": "i",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "n",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pointerAngle",
+      "file": "core.ts",
+      "line": 283,
+      "params": [
+        {
+          "name": "dx",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "dy",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dialPick",
+      "file": "core.ts",
+      "line": 289,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "n",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ring",
+          "ts_type": "\"dim\" | \"pole\"",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "postStats",
+      "file": "core.ts",
+      "line": 306,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Stats",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "systemPrompt",
+      "file": "core.ts",
+      "line": 370,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kind",
+          "ts_type": "(\"continue\" | \"predict\" | \"axes\" | \"scan\" | \"opening\")",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "continuePrompt",
+      "file": "core.ts",
+      "line": 385,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "draft",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "words",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "boxes",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vectors",
+          "ts_type": "Vec[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "predictPrompt",
+      "file": "core.ts",
+      "line": 393,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "draft",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "task",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "boxes",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vectors",
+          "ts_type": "Vec[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "axesPrompt",
+      "file": "core.ts",
+      "line": 400,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "draft",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scanPrompt",
+      "file": "core.ts",
+      "line": 404,
+      "params": [
+        {
+          "name": "lines",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vectors",
+          "ts_type": "Vec[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "openingPrompt",
+      "file": "core.ts",
+      "line": 411,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizePredictions",
+      "file": "core.ts",
+      "line": 417,
+      "params": [
+        {
+          "name": "preds",
+          "ts_type": "Pred[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "max",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Pred[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normalizeAxes",
+      "file": "core.ts",
+      "line": 436,
+      "params": [
+        {
+          "name": "axes",
+          "ts_type": "Axis[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Axis[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sseSplit",
+      "file": "core.ts",
+      "line": 448,
+      "params": [
+        {
+          "name": "buffer",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SseOut",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "guessSubject",
+      "file": "core.ts",
+      "line": 473,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallback",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "guessTopic",
+      "file": "core.ts",
+      "line": 510,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallback",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "demoContinue",
+      "file": "core.ts",
+      "line": 647,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "draft",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "words",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "vectors",
+          "ts_type": "Vec[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "boxes",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "recent",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "seed",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DemoOut",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "demoPredict",
+      "file": "core.ts",
+      "line": 704,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "draft",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "task",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "boxes",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "seed",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Pred[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "demoOpening",
+      "file": "core.ts",
+      "line": 734,
+      "params": [
+        {
+          "name": "platform",
+          "ts_type": "(\"linkedin\" | \"reel\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "seed",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "float_tolerance": 1e-9,
+  "end_state": "replace"
+}
